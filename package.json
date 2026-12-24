@@ -1,0 +1,91 @@
+{
+  "name": "pixelorama-pxo-viewer",
+  "displayName": "Pixelorama PXO Viewer",
+  "description": "Preview Pixelorama (.pxo) pixel art and animations directly inside VS Code and Open VSX IDEs with zoom, pixel grid, layer toggles, playback, and animation tags.",
+  "version": "0.1.0",
+  "publisher": "azizhehe01",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/azizhehe01/pixelorama-pxo-viewer"
+  },
+  "bugs": {
+    "url": "https://github.com/azizhehe01/pixelorama-pxo-viewer/issues"
+  },
+  "homepage": "https://github.com/azizhehe01/pixelorama-pxo-viewer#readme",
+  "keywords": [
+    "pixelorama",
+    "pxo",
+    "pixel art",
+    "sprite",
+    "animation",
+    "viewer",
+    "preview",
+    "godot"
+  ],
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "galleryBanner": {
+    "color": "#1e1f26",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "pixeloramaPxoViewer.preview",
+        "displayName": "Pixelorama Preview",
+        "selector": [
+          {
+            "filenamePattern": "*.pxo"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "pixeloramaPxoViewer.openPreview",
+        "title": "Open with Pixelorama Preview",
+        "category": "Pixelorama"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "pixeloramaPxoViewer.openPreview",
+          "when": "resourceExtname == .pxo",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.config.mjs",
+    "watch": "node esbuild.config.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "vscode:prepublish": "npm run typecheck && node esbuild.config.mjs --production",
+    "package": "vsce package --out pixelorama-pxo-viewer.vsix",
+    "publish:marketplace": "vsce publish",
+    "publish:openvsx": "ovsx publish",
+    "test:parser": "node test/parser.test.mjs"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.2",
+    "esbuild": "^0.24.2",
+    "ovsx": "^0.10.3",
+    "typescript": "^5.7.2"
+  }
+}
