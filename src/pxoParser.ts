@@ -58,6 +58,8 @@ interface RawPxoLayer {
 interface RawPxoCel {
   opacity?: unknown;
   z_index?: unknown;
+  image_size?: unknown;
+  offset?: unknown;
 }
 
 interface RawPxoFrame {
@@ -170,6 +172,56 @@ export function parseTagColor(raw: unknown): { css: string; raw: string } {
   return { css: '#4ec9b0', raw: trimmed };
 }
 
+/**
+ * Parses Godot Vector2i/Vector2 strings like "Vector2i(153, 24)" or "(4, 94)"
+ * or plain { x, y } objects.
+ */
+function parseVector2(value: unknown): { x: number; y: number } | null {
+  if (typeof value === 'string') {
+    const match = value.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    if (match) {
+      return {
+        x: Math.round(parseFloat(match[1])),
+        y: Math.round(parseFloat(match[2])),
+      };
+    }
+  } else if (value && typeof value === 'object') {
+    const obj = value as { x?: unknown; y?: unknown };
+    if (typeof obj.x === 'number' && typeof obj.y === 'number') {
+      return {
+        x: Math.round(obj.x),
+        y: Math.round(obj.y),
+      };
+    }
+  }
+  return null;
+}
+
+function blitCelToCanvas(
+  src: Uint8Array,
+  celW: number,
+  celH: number,
+  offsetX: number,
+  offsetY: number,
+  canvasW: number,
+  canvasH: number
+): Uint8Array {
+  const out = new Uint8Array(canvasW * canvasH * 4);
+  for (let y = 0; y < celH; y++) {
+    const dstY = offsetY + y;
+    if (dstY < 0 || dstY >= canvasH) continue;
+    const srcRowStart = y * celW * 4;
+    const copyStartX = Math.max(0, -offsetX);
+    const copyEndX = Math.min(celW, canvasW - offsetX);
+    if (copyEndX <= copyStartX) continue;
+    const srcStart = srcRowStart + copyStartX * 4;
+    const srcEnd = srcRowStart + copyEndX * 4;
+    const dstStart = (dstY * canvasW + offsetX + copyStartX) * 4;
+    out.set(src.subarray(srcStart, srcEnd), dstStart);
+  }
+  return out;
+}
+
 function uint8ToBase64(bytes: Uint8Array): string {
   return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
 }
@@ -265,14 +317,32 @@ export function parsePxo(bytes: Uint8Array): ParsedPxoDocument {
         continue;
       }
 
-      if (pixelBytes.byteLength !== expectedByteLength) {
+      const rawCel = rawCels[layerIndex];
+      const celSize = parseVector2(rawCel?.image_size);
+      const celOffset = parseVector2(rawCel?.offset) ?? { x: 0, y: 0 };
+
+      let finalBytes: Uint8Array;
+      if (pixelBytes.byteLength === expectedByteLength && (!celSize || (celSize.x === width && celSize.y === height && celOffset.x === 0 && celOffset.y === 0))) {
+        finalBytes = pixelBytes;
+      } else if (celSize && celSize.x > 0 && celSize.y > 0 && pixelBytes.byteLength === celSize.x * celSize.y * 4) {
+        finalBytes = blitCelToCanvas(
+          pixelBytes,
+          celSize.x,
+          celSize.y,
+          celOffset.x,
+          celOffset.y,
+          width,
+          height
+        );
+      } else {
         warnings.push(
-          `Skipped ${entryPath}: expected ${expectedByteLength} RGBA8 bytes, got ${pixelBytes.byteLength}.`
+          `Skipped ${entryPath}: expected ${expectedByteLength} RGBA8 bytes` +
+            (celSize ? ` (or cropped ${celSize.x}x${celSize.y} = ${celSize.x * celSize.y * 4} bytes)` : '') +
+            `, got ${pixelBytes.byteLength}.`
         );
         continue;
       }
 
-      const rawCel = rawCels[layerIndex];
       const opacity = clamp01(rawCel?.opacity, 1);
       const zIndex = typeof rawCel?.z_index === 'number' && Number.isFinite(rawCel.z_index) ? rawCel.z_index : 0;
 
@@ -280,7 +350,7 @@ export function parsePxo(bytes: Uint8Array): ParsedPxoDocument {
         layerIndex,
         opacity,
         zIndex,
-        rgbaBase64: uint8ToBase64(pixelBytes),
+        rgbaBase64: uint8ToBase64(finalBytes),
       });
       nonEmptyCelCount++;
     }

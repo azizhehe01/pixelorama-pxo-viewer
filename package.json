@@ -2,7 +2,7 @@
   "name": "pixelorama-pxo-viewer",
   "displayName": "Pixelorama PXO Viewer",
   "description": "Preview Pixelorama (.pxo) and Aseprite (.ase, .aseprite) pixel art and animations directly inside VS Code and Open VSX IDEs with zoom, pixel grid, layer toggles, playback, and animation tags.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "azizhehe01",
   "license": "MIT",
   "icon": "media/icon.png",

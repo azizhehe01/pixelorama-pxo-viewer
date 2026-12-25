@@ -99,7 +99,39 @@ try {
   const decoded = Buffer.from(parsed.frames[0].cels[0].rgbaBase64, 'base64');
   assert.deepEqual(new Uint8Array(decoded), f1l1);
 
-  // 3. Invalid inputs throw readable errors
+  // 3. Cropped cel (Pixelorama v1.2+ format: image_size="Vector2i(w, h)", offset="(x, y)")
+  const croppedArchive = zipSync({
+    'data.json': strToU8(
+      JSON.stringify({
+        pxo_version: 8,
+        size_x: 4,
+        size_y: 4,
+        fps: 6,
+        layers: [{ name: 'Roof', type: 0, visible: true, opacity: 1.0, blend_mode: 0, parent: -1 }],
+        frames: [
+          {
+            duration: 1.0,
+            cels: [{ opacity: 1.0, z_index: 0, image_size: 'Vector2i(2, 1)', offset: '(1, 2)' }],
+          },
+        ],
+        tags: [],
+      })
+    ),
+    'image_data/frames/1/layer_1': new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255]),
+  });
+  const parsedCropped = parsePxo(croppedArchive);
+  assert.equal(parsedCropped.warnings.length, 0);
+  assert.equal(parsedCropped.nonEmptyCelCount, 1);
+  const croppedDecoded = Buffer.from(parsedCropped.frames[0].cels[0].rgbaBase64, 'base64');
+  assert.equal(croppedDecoded.length, 4 * 4 * 4);
+  // Pixel at (1, 2) -> index (2*4 + 1)*4 = 36
+  assert.deepEqual([...croppedDecoded.subarray(36, 40)], [255, 0, 0, 255]);
+  // Pixel at (2, 2) -> index (2*4 + 2)*4 = 40
+  assert.deepEqual([...croppedDecoded.subarray(40, 44)], [0, 255, 0, 255]);
+  // Pixel at (0, 0) stays transparent
+  assert.deepEqual([...croppedDecoded.subarray(0, 4)], [0, 0, 0, 0]);
+
+  // 4. Invalid inputs throw readable errors
   assert.throws(() => parsePxo(new Uint8Array()), /empty/i);
   assert.throws(() => parsePxo(strToU8('not a zip')), /extract/i);
 

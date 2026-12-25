@@ -2,6 +2,11 @@
 
 All notable changes to `pixelorama-pxo-viewer` will be documented in this file.
 
+## [0.2.1] - 2026-12-25
+
+### Fixed
+- Support trimmed/cropped cels in Pixelorama v1.2+ `.pxo` v8 files (`image_size: "Vector2i(w, h)"` and `offset: "(x, y)"`), blitting each cel accurately onto the full canvas instead of skipping it.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added
