@@ -34,6 +34,7 @@ export interface PxoFrame {
 
 export interface ParsedPxoDocument {
   pxoVersion: number;
+  formatLabel?: string;
   width: number;
   height: number;
   fps: number;
@@ -317,6 +318,7 @@ export function parsePxo(bytes: Uint8Array): ParsedPxoDocument {
 
   return {
     pxoVersion,
+    formatLabel: `PXO v${pxoVersion || '?'}`,
     width,
     height,
     fps,

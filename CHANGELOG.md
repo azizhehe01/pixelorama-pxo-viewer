@@ -2,6 +2,13 @@
 
 All notable changes to `pixelorama-pxo-viewer` will be documented in this file.
 
+## [0.2.0] - 2026-12-24
+
+### Added
+- Support for Aseprite (`.ase` and `.aseprite`) binary files: RGBA (32-bit), Grayscale+Alpha (16-bit), and Indexed (8-bit) color modes, palette chunks (`0x2019`, `0x0004`, `0x0011`), compressed & raw & linked cels, layer hierarchy & blend modes, frame durations, and animation tags (`0x2018`).
+- Format badge and Canvas Info readout now display `PXO v8` or `ASE <depth>b`.
+- Unit tests for Aseprite binary parser (`test/aseprite.test.mjs`).
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

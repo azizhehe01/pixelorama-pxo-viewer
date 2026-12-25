@@ -2,6 +2,7 @@ import * as crypto from 'crypto';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { ParsedPxoDocument, parsePxo } from './pxoParser';
+import { parseAseprite } from './asepriteParser';
 
 class PxoDocument implements vscode.CustomDocument {
   constructor(public readonly uri: vscode.Uri) {}
@@ -37,11 +38,19 @@ export class PxoEditorProvider implements vscode.CustomReadonlyEditorProvider<Px
     const fileName = path.basename(document.uri.fsPath || document.uri.path);
     webviewPanel.webview.html = this.getHtmlForWebview(webviewPanel.webview, fileName);
 
+    const parseByExtension = (bytes: Uint8Array, name: string): ParsedPxoDocument => {
+      const ext = path.extname(name).toLowerCase();
+      if (ext === '.ase' || ext === '.aseprite') {
+        return parseAseprite(bytes);
+      }
+      return parsePxo(bytes);
+    };
+
     const loadAndSend = async () => {
       webviewPanel.webview.postMessage({ type: 'loading', fileName });
       try {
         const rawBytes = await vscode.workspace.fs.readFile(document.uri);
-        const parsed: ParsedPxoDocument = parsePxo(rawBytes);
+        const parsed: ParsedPxoDocument = parseByExtension(rawBytes, fileName);
         webviewPanel.webview.postMessage({
           type: 'documentLoaded',
           fileName,

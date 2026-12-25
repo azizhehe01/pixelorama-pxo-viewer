@@ -1,8 +1,8 @@
 {
   "name": "pixelorama-pxo-viewer",
   "displayName": "Pixelorama PXO Viewer",
-  "description": "Preview Pixelorama (.pxo) pixel art and animations directly inside VS Code and Open VSX IDEs with zoom, pixel grid, layer toggles, playback, and animation tags.",
-  "version": "0.1.0",
+  "description": "Preview Pixelorama (.pxo) and Aseprite (.ase, .aseprite) pixel art and animations directly inside VS Code and Open VSX IDEs with zoom, pixel grid, layer toggles, playback, and animation tags.",
+  "version": "0.2.0",
   "publisher": "azizhehe01",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -17,6 +17,8 @@
   "keywords": [
     "pixelorama",
     "pxo",
+    "aseprite",
+    "ase",
     "pixel art",
     "sprite",
     "animation",
@@ -41,10 +43,16 @@
     "customEditors": [
       {
         "viewType": "pixeloramaPxoViewer.preview",
-        "displayName": "Pixelorama Preview",
+        "displayName": "Pixelorama / Aseprite Preview",
         "selector": [
           {
             "filenamePattern": "*.pxo"
+          },
+          {
+            "filenamePattern": "*.ase"
+          },
+          {
+            "filenamePattern": "*.aseprite"
           }
         ],
         "priority": "default"
@@ -61,7 +69,7 @@
       "explorer/context": [
         {
           "command": "pixeloramaPxoViewer.openPreview",
-          "when": "resourceExtname == .pxo",
+          "when": "resourceExtname == .pxo || resourceExtname == .ase || resourceExtname == .aseprite",
           "group": "navigation"
         }
       ]
@@ -75,7 +83,7 @@
     "package": "vsce package --out pixelorama-pxo-viewer.vsix",
     "publish:marketplace": "vsce publish",
     "publish:openvsx": "ovsx publish",
-    "test:parser": "node test/parser.test.mjs"
+    "test:parser": "node test/parser.test.mjs && node test/aseprite.test.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.2"

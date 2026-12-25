@@ -541,7 +541,7 @@
       ['Populated cels', String(doc.nonEmptyCelCount)],
       ['Base FPS', String(doc.fps)],
       ['Frame duration', `${frame?.duration ?? 1}× (${frameMs} ms)`],
-      ['PXO version', String(doc.pxoVersion || 'unknown')],
+      ['Format', doc.formatLabel || `PXO v${doc.pxoVersion || 'unknown'}`],
       ['File size', formatBytes(doc.fileSizeBytes)],
       ['Active tag', activeTag ? activeTag.name : 'All frames'],
     ];
@@ -564,7 +564,7 @@
     fileNameEl.title = fileName;
 
     versionBadgeEl.hidden = false;
-    versionBadgeEl.textContent = `v${parsedDoc.pxoVersion || '?'}`;
+    versionBadgeEl.textContent = parsedDoc.formatLabel || `v${parsedDoc.pxoVersion || '?'}`;
 
     compositeCanvas.width = parsedDoc.width;
     compositeCanvas.height = parsedDoc.height;
