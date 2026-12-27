@@ -2,6 +2,11 @@ nemu# Changelog
 
 All notable changes to `pixelorama-pxo-viewer` will be documented in this file.
 
+## [0.3.0] - 2026-12-27
+
+### Added
+- Expandable Pixelorama-style per-frame thumbnail grid inside active Animation Tags: clicking a tag filters playback and reveals clickable square frame boxes with crisp nearest-neighbor previews, theme-aware checkerboards, frame numbers, and active-frame highlight. Thumbnails update live when layer visibility changes.
+
 ## [0.2.2] - 2026-12-27
 
 ### Fixed

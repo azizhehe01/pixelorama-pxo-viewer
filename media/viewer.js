@@ -185,21 +185,63 @@
     return frames;
   }
 
-  function compositeCurrentFrame() {
+  function compositeFrameTo(targetCtx, frameIndex) {
     if (!doc) return;
-    compositeCtx.clearRect(0, 0, doc.width, doc.height);
-    const frameCels = decodedFrames[currentFrame] || [];
+    targetCtx.clearRect(0, 0, doc.width, doc.height);
+    const frameCels = decodedFrames[frameIndex] || [];
     for (const cel of frameCels) {
       if (!isLayerEffectivelyVisible(cel.layerIndex)) continue;
       const layer = doc.layers[cel.layerIndex];
       const alpha = cel.opacity * getEffectiveLayerOpacity(cel.layerIndex);
       if (alpha <= 0) continue;
-      compositeCtx.save();
-      compositeCtx.globalAlpha = alpha;
-      compositeCtx.globalCompositeOperation = layer.blendMode || 'source-over';
-      compositeCtx.drawImage(cel.canvas, 0, 0);
-      compositeCtx.restore();
+      targetCtx.save();
+      targetCtx.globalAlpha = alpha;
+      targetCtx.globalCompositeOperation = layer.blendMode || 'source-over';
+      targetCtx.drawImage(cel.canvas, 0, 0);
+      targetCtx.restore();
     }
+  }
+
+  function compositeCurrentFrame() {
+    compositeFrameTo(compositeCtx, currentFrame);
+  }
+
+  const thumbTempCanvas = document.createElement('canvas');
+  const thumbTempCtx = thumbTempCanvas.getContext('2d');
+
+  function drawFrameThumbnail(thumbCanvas, frameIndex) {
+    if (!doc) return;
+    const size = 36;
+    if (thumbTempCanvas.width !== doc.width || thumbTempCanvas.height !== doc.height) {
+      thumbTempCanvas.width = doc.width;
+      thumbTempCanvas.height = doc.height;
+    }
+    compositeFrameTo(thumbTempCtx, frameIndex);
+
+    const tctx = thumbCanvas.getContext('2d');
+    tctx.clearRect(0, 0, size, size);
+    tctx.imageSmoothingEnabled = false;
+
+    const scale = Math.min(size / doc.width, size / doc.height);
+    const drawW = Math.max(1, Math.round(doc.width * scale));
+    const drawH = Math.max(1, Math.round(doc.height * scale));
+    const dx = Math.floor((size - drawW) / 2);
+    const dy = Math.floor((size - drawH) / 2);
+    tctx.drawImage(thumbTempCanvas, 0, 0, doc.width, doc.height, dx, dy, drawW, drawH);
+  }
+
+  function updateTagFrameHighlight() {
+    const boxes = tagsListEl.querySelectorAll('.tag-frame-box');
+    boxes.forEach((box) => {
+      const idx = parseInt(box.getAttribute('data-frame-index') || '-1', 10);
+      const isCurrent = idx === currentFrame;
+      box.classList.toggle('is-current', isCurrent);
+      if (isCurrent) {
+        box.setAttribute('aria-current', 'true');
+      } else {
+        box.removeAttribute('aria-current');
+      }
+    });
   }
 
   function syncCanvasSize() {
@@ -350,6 +392,7 @@
     if (!doc) return;
     frameScrubber.value = String(currentFrame + 1);
     frameCounterEl.textContent = `${currentFrame + 1} / ${doc.frames.length}`;
+    updateTagFrameHighlight();
     renderCanvasInfo();
   }
 
@@ -440,6 +483,9 @@
         renderLayers();
         compositeCurrentFrame();
         render();
+        if (activeTagIndex >= 0) {
+          renderTags();
+        }
       });
 
       const nameEl = document.createElement('span');
@@ -475,11 +521,20 @@
     const total = doc.frames.length;
 
     doc.tags.forEach((tag, idx) => {
-      // Tag chip in sidebar
+      const isActive = activeTagIndex === idx;
+
+      // Tag container card
+      const card = document.createElement('div');
+      card.className = 'tag-card';
+      if (isActive) card.classList.add('is-active');
+
+      // Tag header button
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'tag-btn';
-      btn.setAttribute('aria-pressed', String(activeTagIndex === idx));
+      btn.style.borderTopColor = tag.color;
+      btn.setAttribute('aria-pressed', String(isActive));
+      btn.setAttribute('aria-expanded', String(isActive));
       btn.title = `${tag.name} (frames ${tag.from}–${tag.to}, #${tag.rawColor})`;
 
       const swatch = document.createElement('span');
@@ -509,7 +564,57 @@
         renderCanvasInfo();
       });
 
-      tagsListEl.appendChild(btn);
+      card.appendChild(btn);
+
+      // Expandable per-frame thumbnail grid (Pixelorama-style) when tag is selected
+      if (isActive) {
+        const framesGrid = document.createElement('div');
+        framesGrid.className = 'tag-frames';
+        framesGrid.setAttribute('role', 'group');
+        framesGrid.setAttribute('aria-label', `Frames for tag ${tag.name}`);
+
+        for (let frameNum = tag.from; frameNum <= tag.to; frameNum++) {
+          const frameIdx = frameNum - 1;
+          const box = document.createElement('button');
+          box.type = 'button';
+          box.className = 'tag-frame-box';
+          box.setAttribute('data-frame-index', String(frameIdx));
+          box.setAttribute('aria-label', `Frame ${frameNum}`);
+          if (frameIdx === currentFrame) {
+            box.classList.add('is-current');
+            box.setAttribute('aria-current', 'true');
+          }
+
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'tag-frame-thumb-wrap';
+
+          const thumbCanvas = document.createElement('canvas');
+          thumbCanvas.className = 'tag-frame-canvas';
+          thumbCanvas.width = 36;
+          thumbCanvas.height = 36;
+          drawFrameThumbnail(thumbCanvas, frameIdx);
+
+          thumbWrap.appendChild(thumbCanvas);
+
+          const numLabel = document.createElement('span');
+          numLabel.className = 'tag-frame-num';
+          numLabel.textContent = String(frameNum);
+
+          box.appendChild(thumbWrap);
+          box.appendChild(numLabel);
+
+          box.addEventListener('click', () => {
+            stopPlayback();
+            goToFrame(frameIdx);
+          });
+
+          framesGrid.appendChild(box);
+        }
+
+        card.appendChild(framesGrid);
+      }
+
+      tagsListEl.appendChild(card);
 
       // Timeline track segment
       const seg = document.createElement('div');
@@ -658,6 +763,7 @@
     renderLayers();
     compositeCurrentFrame();
     render();
+    if (activeTagIndex >= 0) renderTags();
   });
 
   btnLayersNone.addEventListener('click', () => {
@@ -666,6 +772,7 @@
     renderLayers();
     compositeCurrentFrame();
     render();
+    if (activeTagIndex >= 0) renderTags();
   });
 
   btnTagClear.addEventListener('click', () => {

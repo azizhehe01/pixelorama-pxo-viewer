@@ -397,7 +397,18 @@ input:focus-visible,
 .tags-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+}
+
+.tag-card {
+  border: 1px solid var(--pxo-border);
+  border-radius: 3px;
+  background: var(--pxo-surface-alt);
+  overflow: hidden;
+}
+
+.tag-card.is-active {
+  border-color: var(--pxo-accent);
 }
 
 .tag-btn {
@@ -407,9 +418,10 @@ input:focus-visible,
   width: 100%;
   text-align: left;
   padding: 5px 8px;
-  background: var(--pxo-surface-alt);
-  border: 1px solid var(--pxo-border);
-  border-radius: 3px;
+  background: transparent;
+  border: none;
+  border-top: 2px solid transparent;
+  border-radius: 0;
 }
 
 .tag-btn:hover {
@@ -417,8 +429,88 @@ input:focus-visible,
 }
 
 .tag-btn[aria-pressed='true'] {
-  border-color: var(--pxo-accent);
   background: var(--pxo-btn-hover);
+}
+
+.tag-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border-top: 1px solid var(--pxo-border);
+  background: var(--pxo-bg);
+}
+
+.tag-frame-box {
+  position: relative;
+  width: 42px;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: var(--pxo-surface);
+  border: 1px solid var(--pxo-border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.tag-frame-box:hover {
+  border-color: var(--pxo-fg-muted);
+  background: var(--pxo-btn-hover);
+}
+
+.tag-frame-box.is-current {
+  border-color: var(--pxo-accent);
+  box-shadow: 0 0 0 1px var(--pxo-accent);
+}
+
+.tag-frame-thumb-wrap {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: #2f3138;
+  background-image:
+    linear-gradient(45deg, #22242a 25%, transparent 25%),
+    linear-gradient(-45deg, #22242a 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #22242a 75%),
+    linear-gradient(-45deg, transparent 75%, #22242a 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+body.vscode-light .tag-frame-thumb-wrap,
+body.vscode-high-contrast-light .tag-frame-thumb-wrap {
+  background-color: #f0f0f0;
+  background-image:
+    linear-gradient(45deg, #d6d6d6 25%, transparent 25%),
+    linear-gradient(-45deg, #d6d6d6 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #d6d6d6 75%),
+    linear-gradient(-45deg, transparent 75%, #d6d6d6 75%);
+}
+
+.tag-frame-canvas {
+  display: block;
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.tag-frame-num {
+  font-family: var(--pxo-mono);
+  font-size: 10px;
+  line-height: 1.1;
+  color: var(--pxo-fg-muted);
+}
+
+.tag-frame-box.is-current .tag-frame-num {
+  color: var(--pxo-fg);
+  font-weight: 600;
 }
 
 .tag-swatch {
