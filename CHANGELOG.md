@@ -1,6 +1,11 @@
-# Changelog
+nemu# Changelog
 
 All notable changes to `pixelorama-pxo-viewer` will be documented in this file.
+
+## [0.2.2] - 2026-12-27
+
+### Fixed
+- Allow full-canvas RGBA8 cel buffers even when `data.json` contains smaller or non-matching `image_size`/`offset` metadata (fixes skipped frames in files like `fantasy_pickaxe_action.pxo`).
 
 ## [0.2.1] - 2026-12-25
 

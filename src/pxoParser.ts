@@ -322,18 +322,23 @@ export function parsePxo(bytes: Uint8Array): ParsedPxoDocument {
       const celOffset = parseVector2(rawCel?.offset) ?? { x: 0, y: 0 };
 
       let finalBytes: Uint8Array;
-      if (pixelBytes.byteLength === expectedByteLength && (!celSize || (celSize.x === width && celSize.y === height && celOffset.x === 0 && celOffset.y === 0))) {
+      if (celSize && celSize.x > 0 && celSize.y > 0 && pixelBytes.byteLength === celSize.x * celSize.y * 4) {
+        if (celSize.x === width && celSize.y === height && celOffset.x === 0 && celOffset.y === 0) {
+          finalBytes = pixelBytes;
+        } else {
+          finalBytes = blitCelToCanvas(
+            pixelBytes,
+            celSize.x,
+            celSize.y,
+            celOffset.x,
+            celOffset.y,
+            width,
+            height
+          );
+        }
+      } else if (pixelBytes.byteLength === expectedByteLength) {
+        // Buffer already matches full canvas even if image_size/offset metadata is smaller/stale
         finalBytes = pixelBytes;
-      } else if (celSize && celSize.x > 0 && celSize.y > 0 && pixelBytes.byteLength === celSize.x * celSize.y * 4) {
-        finalBytes = blitCelToCanvas(
-          pixelBytes,
-          celSize.x,
-          celSize.y,
-          celOffset.x,
-          celOffset.y,
-          width,
-          height
-        );
       } else {
         warnings.push(
           `Skipped ${entryPath}: expected ${expectedByteLength} RGBA8 bytes` +

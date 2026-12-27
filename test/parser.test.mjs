@@ -131,7 +131,35 @@ try {
   // Pixel at (0, 0) stays transparent
   assert.deepEqual([...croppedDecoded.subarray(0, 4)], [0, 0, 0, 0]);
 
-  // 4. Invalid inputs throw readable errors
+  // 4. Full-canvas buffer with smaller/stale image_size & offset metadata
+  const fullWithMetaArchive = zipSync({
+    'data.json': strToU8(
+      JSON.stringify({
+        pxo_version: 8,
+        size_x: 2,
+        size_y: 2,
+        fps: 6,
+        layers: [{ name: 'Tool', type: 0, visible: true, opacity: 1.0, blend_mode: 0, parent: -1 }],
+        frames: [
+          {
+            duration: 1.0,
+            cels: [{ opacity: 1.0, z_index: 0, image_size: 'Vector2i(1, 1)', offset: '(1, 1)' }],
+          },
+        ],
+        tags: [],
+      })
+    ),
+    'image_data/frames/1/layer_1': f1l1,
+  });
+  const parsedFullWithMeta = parsePxo(fullWithMetaArchive);
+  assert.equal(parsedFullWithMeta.warnings.length, 0);
+  assert.equal(parsedFullWithMeta.nonEmptyCelCount, 1);
+  assert.deepEqual(
+    new Uint8Array(Buffer.from(parsedFullWithMeta.frames[0].cels[0].rgbaBase64, 'base64')),
+    f1l1
+  );
+
+  // 5. Invalid inputs throw readable errors
   assert.throws(() => parsePxo(new Uint8Array()), /empty/i);
   assert.throws(() => parsePxo(strToU8('not a zip')), /extract/i);
 
