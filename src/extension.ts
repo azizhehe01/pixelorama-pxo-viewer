@@ -1,8 +1,12 @@
 import * as vscode from 'vscode';
 import { PxoEditorProvider } from './pxoEditorProvider';
+import { PixeloramaBackgroundManager } from './pixeloramaRunner';
 
 export function activate(context: vscode.ExtensionContext): void {
-  const provider = new PxoEditorProvider(context);
+  const runner = new PixeloramaBackgroundManager();
+  const provider = new PxoEditorProvider(context, runner);
+
+  context.subscriptions.push(runner);
 
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(PxoEditorProvider.viewType, provider, {
@@ -18,7 +22,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const targetUri =
         uri ?? vscode.window.activeTextEditor?.document.uri;
       if (!targetUri) {
-        vscode.window.showWarningMessage('Select a .pxo file to preview.');
+        vscode.window.showWarningMessage('Select a .pxo, .ase, or .aseprite file to preview.');
         return;
       }
       await vscode.commands.executeCommand(
@@ -26,7 +30,11 @@ export function activate(context: vscode.ExtensionContext): void {
         targetUri,
         PxoEditorProvider.viewType
       );
-    })
+    }),
+    vscode.commands.registerCommand('pixeloramaPxoViewer.startBackground', () => runner.start()),
+    vscode.commands.registerCommand('pixeloramaPxoViewer.stopBackground', () => runner.stop()),
+    vscode.commands.registerCommand('pixeloramaPxoViewer.toggleBackground', () => runner.toggle()),
+    vscode.commands.registerCommand('pixeloramaPxoViewer.showBackgroundLog', () => runner.showOutput())
   );
 }
 

@@ -2,7 +2,7 @@
   "name": "pixelorama-pxo-viewer",
   "displayName": "Pixelorama PXO Viewer",
   "description": "Preview Pixelorama (.pxo) and Aseprite (.ase, .aseprite) pixel art and animations directly inside VS Code and Open VSX IDEs with zoom, pixel grid, layer toggles, playback, and animation tags.",
-  "version": "0.3.0",
+  "version": "0.4.3",
   "publisher": "azizhehe01",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -37,7 +37,9 @@
   "engines": {
     "vscode": "^1.85.0"
   },
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "main": "./dist/extension.js",
   "contributes": {
     "customEditors": [
@@ -63,8 +65,53 @@
         "command": "pixeloramaPxoViewer.openPreview",
         "title": "Open with Pixelorama Preview",
         "category": "Pixelorama"
+      },
+      {
+        "command": "pixeloramaPxoViewer.startBackground",
+        "title": "Start Background (Headless)",
+        "category": "Pixelorama"
+      },
+      {
+        "command": "pixeloramaPxoViewer.stopBackground",
+        "title": "Stop Background",
+        "category": "Pixelorama"
+      },
+      {
+        "command": "pixeloramaPxoViewer.toggleBackground",
+        "title": "Toggle Background (Headless)",
+        "category": "Pixelorama"
+      },
+      {
+        "command": "pixeloramaPxoViewer.showBackgroundLog",
+        "title": "Show Background Log",
+        "category": "Pixelorama"
       }
     ],
+    "configuration": {
+      "title": "Pixelorama PXO Viewer",
+      "properties": {
+        "pixeloramaPxoViewer.executablePath": {
+          "type": "string",
+          "default": "",
+          "description": "Custom path or command to launch Pixelorama (e.g. 'flatpak run com.orama_interactive.Pixelorama'). Leave empty for auto-detection."
+        },
+        "pixeloramaPxoViewer.headlessArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "--headless"
+          ],
+          "description": "Arguments passed when launching Pixelorama in background mode for MCP."
+        },
+        "pixeloramaPxoViewer.bridgePort": {
+          "type": "number",
+          "default": 7373,
+          "description": "Local TCP port (127.0.0.1) monitored to detect whether the pix-MCP Bridge is ready."
+        }
+      }
+    },
     "menus": {
       "explorer/context": [
         {

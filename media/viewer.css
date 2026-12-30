@@ -135,6 +135,28 @@ input:focus-visible,
   padding: 0 8px;
 }
 
+.bg-runner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pxo-fg-muted);
+  flex-shrink: 0;
+}
+
+.bg-runner-btn[data-status='running'] .status-dot {
+  background: #38b764;
+}
+
+.bg-runner-btn[data-status='starting'] .status-dot {
+  background: #ffcd75;
+}
+
 .toggle-btn[aria-pressed='true'] {
   background: var(--pxo-primary-bg);
   color: var(--pxo-primary-fg);

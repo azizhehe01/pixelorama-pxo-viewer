@@ -9,6 +9,8 @@
   const btnZoomIn = document.getElementById('btn-zoom-in');
   const btnZoomFit = document.getElementById('btn-zoom-fit');
   const btnZoomReset = document.getElementById('btn-zoom-reset');
+  const btnBgRunner = document.getElementById('btn-bg-runner');
+  const bgRunnerLabel = document.getElementById('bg-runner-label');
   const btnGrid = document.getElementById('btn-grid');
   const btnChecker = document.getElementById('btn-checker');
   const btnReload = document.getElementById('btn-reload');
@@ -735,6 +737,10 @@
   btnZoomFit.addEventListener('click', fitToViewport);
   btnZoomReset.addEventListener('click', resetZoom);
 
+  if (btnBgRunner) {
+    btnBgRunner.addEventListener('click', () => vscode.postMessage({ type: 'toggleBackground' }));
+  }
+
   btnGrid.addEventListener('click', () => {
     showGrid = !showGrid;
     btnGrid.setAttribute('aria-pressed', String(showGrid));
@@ -935,6 +941,20 @@
       stopPlayback();
       errorMessageEl.textContent = msg.message || 'Failed to read .pxo file.';
       setViewState('error');
+    } else if (msg.type === 'bridgeStatus' && btnBgRunner && bgRunnerLabel) {
+      btnBgRunner.setAttribute('data-status', msg.status || 'stopped');
+      if (msg.status === 'running') {
+        bgRunnerLabel.textContent = msg.managed ? 'BG On' : 'Bridge On';
+        btnBgRunner.title = msg.managed
+          ? 'Pixelorama headless is running (click to stop)'
+          : 'Pixelorama MCP bridge is running externally (click for options)';
+      } else if (msg.status === 'starting') {
+        bgRunnerLabel.textContent = 'Starting...';
+        btnBgRunner.title = 'Starting Pixelorama in background...';
+      } else {
+        bgRunnerLabel.textContent = 'Run BG';
+        btnBgRunner.title = 'Start Pixelorama headless in background for MCP';
+      }
     }
   });
 

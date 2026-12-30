@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { ParsedPxoDocument, parsePxo } from './pxoParser';
 import { parseAseprite } from './asepriteParser';
+import { BridgeStatus, PixeloramaBackgroundManager } from './pixeloramaRunner';
 
 class PxoDocument implements vscode.CustomDocument {
   constructor(public readonly uri: vscode.Uri) {}
@@ -14,7 +15,10 @@ class PxoDocument implements vscode.CustomDocument {
 export class PxoEditorProvider implements vscode.CustomReadonlyEditorProvider<PxoDocument> {
   public static readonly viewType = 'pixeloramaPxoViewer.preview';
 
-  constructor(private readonly context: vscode.ExtensionContext) {}
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly runner: PixeloramaBackgroundManager
+  ) {}
 
   public openCustomDocument(
     uri: vscode.Uri,
@@ -66,12 +70,29 @@ export class PxoEditorProvider implements vscode.CustomReadonlyEditorProvider<Px
       }
     };
 
+    const sendBridgeStatus = (status: BridgeStatus) => {
+      webviewPanel.webview.postMessage({
+        type: 'bridgeStatus',
+        status,
+        managed: this.runner.isManagedByExtension(),
+      });
+    };
+
+    const statusSubscription = this.runner.onDidChangeStatus((status) => {
+      sendBridgeStatus(status);
+    });
+
     const messageSubscription = webviewPanel.webview.onDidReceiveMessage((msg) => {
       if (!msg || typeof msg !== 'object') {
         return;
       }
-      if (msg.type === 'ready' || msg.type === 'reload') {
+      if (msg.type === 'ready') {
+        sendBridgeStatus(this.runner.getStatus());
         void loadAndSend();
+      } else if (msg.type === 'reload') {
+        void loadAndSend();
+      } else if (msg.type === 'toggleBackground') {
+        void this.runner.toggle();
       }
     });
 
@@ -85,6 +106,7 @@ export class PxoEditorProvider implements vscode.CustomReadonlyEditorProvider<Px
     const onChange = watcher.onDidChange(() => void loadAndSend());
 
     webviewPanel.onDidDispose(() => {
+      statusSubscription.dispose();
       messageSubscription.dispose();
       onChange.dispose();
       watcher.dispose();
@@ -127,6 +149,10 @@ export class PxoEditorProvider implements vscode.CustomReadonlyEditorProvider<Px
       </div>
 
       <div class="toolbar-group toolbar-actions">
+        <button id="btn-bg-runner" class="text-btn bg-runner-btn" type="button" data-status="stopped" title="Start / stop Pixelorama headless in background for MCP">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="bg-runner-label">Run BG</span>
+        </button>
         <button id="btn-grid" class="toggle-btn" type="button" aria-pressed="true" title="Toggle pixel grid (G)">Grid</button>
         <button id="btn-checker" class="toggle-btn" type="button" aria-pressed="true" title="Toggle transparency checkerboard (C)">Checker</button>
         <button id="btn-reload" class="icon-btn" type="button" title="Reload file (R)" aria-label="Reload file">↻</button>

@@ -2,6 +2,37 @@ nemu# Changelog
 
 All notable changes to `pixelorama-pxo-viewer` will be documented in this file.
 
+## [0.4.3] - 2026-12-30
+
+### Fixed
+- Pre-flight lockfile cleanup in `start()`: when no Pixelorama instance is running, removes stale `.running` lockfiles left by IDE closes, reloads, or crashes before spawning headless Pixelorama.
+- Quarantine recovery prompt in `start()`: if `PixMcpBridge.pck` was moved to `give_in_bug_report/`, offers a one-click **Restore & Start** action instead of timing out after 15s.
+- Wait for Flatpak app teardown (`flatpak ps`) in `stop()` before clearing `.running`, and clear `.running` in `dispose()` on IDE shutdown/reload.
+
+## [0.4.2] - 2026-12-29
+
+### Fixed
+- Properly stop Flatpak headless Pixelorama instances by waiting for `bridgePort` (`7373`) to close (falling back to `flatpak kill`), instead of only waiting for the `flatpak run` wrapper to exit.
+- Remove stale `.running` lockfiles after a managed headless process stops and its port closes, preventing Pixelorama from falsely quarantining `PixMcpBridge.pck` on the next launch.
+- Keep `managed` flag synced to the viewer toolbar button and add a `Stop Pixelorama` option in the `Bridge On` quick pick menu.
+
+## [0.4.1] - 2026-12-29
+
+### Fixed
+- Graceful shutdown (`SIGTERM` with 2s timeout before `flatpak kill` / `SIGKILL`) when stopping managed headless Pixelorama, preventing stale `.running` files from triggering Pixelorama's extension quarantine on next launch.
+- Clearer warning message when `bridgePort` (`7373`) does not open in time, pointing to `pix-MCP Bridge (.pck)` installation and `Show Output`.
+
+## [0.4.0] - 2026-12-29
+
+### Added
+- Background (headless) Pixelorama runner for MCP workflows (`pix-MCP Bridge`):
+  - Status bar toggle button (`$(play) Pixelorama` / `$(circle-filled) Pixelorama:7373`) available immediately on startup.
+  - Compact `Run BG` / `BG On` status button inside the viewer toolbar.
+  - Commands: `Start Background (Headless)`, `Stop Background`, `Toggle Background (Headless)`, and `Show Background Log`.
+  - Auto-detects Pixelorama on `PATH`, macOS `/Applications`, or Linux Flatpak (`com.orama_interactive.Pixelorama`).
+  - Configurable settings: `pixeloramaPxoViewer.executablePath`, `pixeloramaPxoViewer.headlessArgs`, and `pixeloramaPxoViewer.bridgePort` (default `7373`).
+  - Safely detects externally launched Pixelorama instances without killing them on stop/deactivate.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added
